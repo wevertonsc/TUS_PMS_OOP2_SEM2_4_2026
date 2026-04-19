@@ -1,0 +1,73 @@
+@startuml PMS_06_StreamOps
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam rectangleBorderColor #2E75B6
+skinparam rectangleBackgroundColor #EEF5FF
+skinparam packageBorderColor #1F5C99
+skinparam packageBackgroundColor #F5F9FF
+skinparam arrowColor #2E75B6
+
+title PMS — Stream API Operations Map\n(All intermediate and terminal operations in ParkingService)
+
+rectangle "Source\nrepository.getAllVehicles().stream()" as SRC
+
+package "Intermediate Operations (lazy)" {
+  rectangle "filter(Predicate)\nfilterVehicles(predicate)\nVehicle::isParked" as FILT
+  rectangle "map(Function)\ngetDistinctModels()\nv -> v.getModel()" as MAP
+  rectangle "distinct()\ngetDistinctModels()\nremove duplicate models" as DIST
+  rectangle "limit(n)\ngetDistinctModels(limit)\ncap result size" as LIM
+  rectangle "sorted(Comparator)\ngetSortedVehicles(comp)\nComparator.comparing()" as SORT
+}
+
+package "Terminal Operations (eager)" {
+  rectangle "min(Comparator)\ngetFirstAlphabetically()\nOptional<Vehicle>" as MIN
+  rectangle "max(Comparator)\ngetLastAlphabetically()\nOptional<Vehicle>" as MAX
+  rectangle "count()\ncountParked()\nlong" as CNT
+  rectangle "findFirst()\nfindFirstParked()\nOptional<Vehicle>" as FF
+  rectangle "allMatch(Predicate)\nallVehiclesRegistered()\nboolean" as AM
+  rectangle "anyMatch(Predicate)\nanyVehicleParked()\nboolean" as ANM
+  rectangle "noneMatch(Predicate)\nnoneParkedTooLong(24h)\nboolean" as NM
+  rectangle "forEach(Consumer)\nreport building, printing\nvoid" as FE
+  rectangle "collect(Collector)\ngroupingBy partitioningBy\ntoMap toList" as COLL
+}
+
+package "Collectors" {
+  rectangle "groupingBy\ngroupVehiclesByType()\nMap<String,List<Vehicle>>" as GBY
+  rectangle "partitioningBy\npartitionVehiclesByParkingStatus()\nMap<Boolean,List<Vehicle>>" as PBY
+  rectangle "toMap\ngetVehicleMap()\nMap<String,Vehicle>" as TM
+  rectangle "toList\nfilterVehicles()\ngetSortedVehicles()\nList<Vehicle>" as TL
+}
+
+SRC --> FILT
+SRC --> MAP
+SRC --> SORT
+MAP --> DIST
+DIST --> LIM
+FILT --> MIN
+FILT --> MAX
+FILT --> CNT
+FILT --> FF
+FILT --> AM
+FILT --> ANM
+FILT --> NM
+FILT --> FE
+FILT --> COLL
+SORT --> COLL
+COLL --> GBY
+COLL --> PBY
+COLL --> TM
+COLL --> TL
+
+note right of FILT
+  Lazy: evaluated only when a
+  terminal operation is invoked
+end note
+
+note right of FF
+  Short-circuiting:
+  findFirst, allMatch, anyMatch,
+  noneMatch may not process
+  all stream elements
+end note
+@enduml

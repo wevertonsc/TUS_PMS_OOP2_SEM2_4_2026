@@ -1,0 +1,49 @@
+@startuml PMS_10_StateVehicle
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam stateBorderColor #2E75B6
+skinparam stateBackgroundColor #EEF5FF
+skinparam stateStartColor #1F5C99
+skinparam stateEndColor #1F5C99
+skinparam arrowColor #2E75B6
+skinparam noteBorderColor #B8860B
+skinparam noteBackgroundColor #FFFAE6
+
+title PMS — Vehicle Lifecycle State Chart
+
+[*] --> Unregistered : Vehicle object created
+
+state "Unregistered\nplate=UPPERCASE | entryTime=null | ticketId=null" as Unregistered
+
+Unregistered --> Registered : registerVehicle(v)\nConcurrentHashMap.put()\nemits VehicleRegistered event
+
+state "Registered\nisParked()=false | spot=unoccupied | no active ticket" as Registered
+
+Registered --> Parked : parkVehicle(plate)\nnew ParkingTicket(plate, spot)\nspot.occupy(ticketId)\nentryTime = LocalDateTime.now()\nemits VehicleParked event
+
+state "Parked\nisParked()=true | ticketId=UUID | entryTime captured | spot occupied" as Parked
+
+Parked --> Registered : removeVehicle(ticketId)\nDuration.between(entry, now)\nfee = calculateFee(hours)\nspot.vacate() | ticket -> history\nentryTime=null | emits VehicleDeparted event
+
+note right of Parked
+  Fee Calculation by type:
+  Car COMPACT:   $1.50 base + $1.50/hr
+  Car STANDARD:  $2.00 base + $1.50/hr
+  Car SUV:       $3.00 base + $1.50/hr
+  Motorcycle:    $1.00 (<=2h) + $0.50/hr
+  Truck NONE:    $5.00 + $3.00/hr
+  Truck LOW:     $5.00 + $3.00/hr + $1.00
+  Truck HIGH:    $5.00 + $3.00/hr + $2.00
+  Min duration = 1 hour (Math.max(1, hours))
+end note
+
+note left of Registered
+  Thread Safety:
+  ConcurrentHashMap operations
+  are atomic per-entry.
+  ParkingSpot mutations assigned
+  from findAvailableSpot()
+  in ParkingService.
+end note
+@enduml

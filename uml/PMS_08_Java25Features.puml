@@ -1,0 +1,63 @@
+@startuml PMS_08_Java25Features
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam rectangleBorderColor #2E75B6
+skinparam rectangleBackgroundColor #EEF5FF
+skinparam packageBorderColor #1F5C99
+skinparam packageBackgroundColor #F5F9FF
+skinparam noteBorderColor #B8860B
+skinparam noteBackgroundColor #FFFAE6
+
+title PMS — Java 25 Features\n(ScopedValue JEP 487 · Stream Gatherers JEP 473)
+
+package "Scoped Values — ScopedValue<T>" {
+  rectangle "Declaration\nstatic final ScopedValue<String>\n  CURRENT_OPERATOR\n  = ScopedValue.newInstance()" as SVD
+
+  rectangle "Outer Binding (startup)\nScopedValue\n  .where(CURRENT_OPERATOR, \"OPERATOR-EN\")\n  .run(() -> runMenu(...))" as SVB
+
+  rectangle "Inner Override (demo scope)\nScopedValue\n  .where(CURRENT_OPERATOR, \"ADMIN-SESSION\")\n  .run(() -> {\n    CURRENT_OPERATOR.get()  // ADMIN-SESSION\n    performSensitiveOperation()\n  })" as SVI
+
+  rectangle "Auto-restore after inner run()\nCURRENT_OPERATOR = OPERATOR-EN\n(no remove() needed)" as SVR
+}
+
+SVD -down-> SVB : binds at startup
+SVB -down-> SVI : nested scope overrides
+SVI -down-> SVR : automatically restored
+
+note right of "Scoped Values — ScopedValue<T>"
+  Advantages over ThreadLocal:
+  - Immutable within scope (no set())
+  - Auto-released on scope exit
+  - Safe for virtual threads (Loom)
+  - Context without param threading
+  JEP 487 — standard in Java 24/25
+end note
+
+package "Stream Gatherers — Gatherer<T,A,R>" {
+  rectangle "Java 25 Native API\nevents.stream()\n  .gather(Gatherers.windowFixed(3))\n  .forEach(batch -> { ... })" as GJA
+
+  rectangle "Custom Collector (Java 21 compatible)\nCollector.of(\n  ArrayList::new,       // supplier\n  (windows, element) -> {\n    if (full) windows.add(new List())\n    windows.last().add(element)\n  },\n  (left, right) -> {    // combiner\n    left.addAll(right)\n    return left\n  }\n)" as GCC
+
+  rectangle "Result: List<List<VehicleEvent>>\n[ [e1,e2,e3], [e4,e5,e6], [e7] ]\nEach batch printed as bordered block" as GR
+}
+
+GJA -down-> GCC : equivalent to
+GCC -down-> GR  : produces
+
+note left of "Stream Gatherers — Gatherer<T,A,R>"
+  JEP 473 — Gatherer API
+  Previewed: Java 22
+  Standard:  Java 24+
+  windowFixed(n) built-in in Java 25
+  Custom Collector used here for
+  Java 21 source compatibility
+end note
+
+package "ThreadLocal vs ScopedValue" {
+  rectangle "ThreadLocal (legacy)\n- Mutable (set() any time)\n- Must call remove() to prevent leaks\n- Not safe with virtual threads\n- Implicit coupling" as TL
+  rectangle "ScopedValue (Java 25)\n- Immutable within scope\n- Auto-released on scope exit\n- Compatible with virtual threads\n- Explicit, traceable binding" as SC
+}
+
+TL -right-> SC : superseded by
+@enduml

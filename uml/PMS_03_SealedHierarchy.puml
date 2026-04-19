@@ -1,0 +1,104 @@
+@startuml PMS_03_SealedHierarchy
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classBorderColor #2E75B6
+skinparam classBackgroundColor #EEF5FF
+skinparam classHeaderBackgroundColor #2E75B6
+skinparam interfaceBorderColor #B8860B
+skinparam interfaceBackgroundColor #FFF8E6
+skinparam interfaceHeaderBackgroundColor #B8860B
+skinparam arrowColor #2E75B6
+
+title PMS — Sealed Type Hierarchies\n(Java 21+ sealed classes and interfaces with record implementations)
+
+package "Vehicle Hierarchy" {
+  abstract class Vehicle <<sealed abstract\npermits Car, Motorcycle, Truck>> {
+    + {abstract} getType() : String
+    + {abstract} calculateFee(hours) : double
+    + {static} describeVehicle(v) : String
+    + dailyRateLabel() : String
+  }
+  class Car <<final>> {
+    - category : String
+    + calculateFee(hours) : double
+  }
+  class Motorcycle <<final>> {
+    + calculateFee(hours) : double
+  }
+  class Truck <<final>> {
+    - cargoCapacity : double
+    - hazardLevel : String
+    + calculateFee(hours) : double
+  }
+  Vehicle <|-- Car
+  Vehicle <|-- Motorcycle
+  Vehicle <|-- Truck
+}
+
+package "VehicleEvent Hierarchy" {
+  interface VehicleEvent <<sealed interface\npermits VehicleRegistered,\nVehicleParked, VehicleDeparted>> {
+    + occurredAt() : LocalDateTime
+    + {static} describe(event) : String
+  }
+  class VehicleRegistered <<record>> {
+    + plate : String
+    + vehicleType : String
+    + occurredAt : LocalDateTime
+  }
+  class VehicleParked <<record>> {
+    + plate : String
+    + ticketId : String
+    + spotNumber : int
+    + occurredAt : LocalDateTime
+  }
+  class VehicleDeparted <<record>> {
+    + plate : String
+    + ticketId : String
+    + fee : double
+    + occurredAt : LocalDateTime
+  }
+  VehicleEvent <|.. VehicleRegistered
+  VehicleEvent <|.. VehicleParked
+  VehicleEvent <|.. VehicleDeparted
+}
+
+package "Immutable Value Objects" {
+  class ParkingTicket <<record>> {
+    + ticketId : String
+    + vehiclePlate : String
+    + entryTime : LocalDateTime
+    + spotNumber : int
+    + getParkingDurationHours() : long
+  }
+}
+
+note bottom of "Vehicle Hierarchy"
+  Pattern Matching (Java 21+):
+  switch (v) {
+    case Car c        -> ...
+    case Motorcycle m -> ...
+    case Truck t when
+      t.getCargoCapacity()>15 -> ...
+    case Truck t      -> ...
+  }
+  Compiler enforces exhaustiveness
+end note
+
+note bottom of "VehicleEvent Hierarchy"
+  All cases are Records:
+  switch (event) {
+    case VehicleRegistered r -> ...
+    case VehicleParked p     -> ...
+    case VehicleDeparted d   -> ...
+  }
+end note
+
+note right of ParkingTicket
+  Compact constructor:
+  public ParkingTicket {
+    if (spotNumber < 1 || > 50)
+      throw new IllegalArgumentException
+  }
+end note
+@enduml

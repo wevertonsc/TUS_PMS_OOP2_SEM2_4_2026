@@ -1,0 +1,75 @@
+@startuml PMS_07_SequenceNIO2
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam participantBorderColor #2E75B6
+skinparam participantBackgroundColor #EEF5FF
+skinparam sequenceArrowColor #2E75B6
+skinparam sequenceArrowThickness 2
+skinparam sequenceLifeLineBorderColor #2E75B6
+skinparam actorBorderColor #B8860B
+skinparam actorBackgroundColor #FFF8E6
+skinparam databaseBorderColor #3A7D44
+skinparam databaseBackgroundColor #E8F5E9
+
+title PMS — Sequence: Report Generation (NIO2)
+
+actor Operator
+participant Main as M
+participant ReportService as RS
+participant ParkingRepository as PR
+participant "Files (NIO2)" as NIO
+database "reports/*.txt" as FS
+
+Operator -> M : option 10 — Generate Report
+activate M
+
+M -> RS : generateFullReport()
+activate RS
+
+RS -> RS : LocalDateTime.now()\nDateTimeFormatter(yyyyMMdd_HHmmss)\npath = REPORTS_DIR.resolve(filename)
+
+RS -> PR : getActiveTickets()
+PR --> RS : Collection<ParkingTicket>
+RS -> RS : forEach -> sb.append ticket info
+
+RS -> PR : getAllVehicles()
+PR --> RS : Collection<Vehicle>
+RS -> RS : forEach -> Vehicle.describeVehicle(v)\npattern matching switch
+
+RS -> PR : getAllSpots()
+PR --> RS : Map<Integer, ParkingSpot>
+RS -> RS : count free / occupied spots
+
+RS -> PR : getEventLog()
+PR --> RS : List<VehicleEvent>
+RS -> RS : forEach -> VehicleEvent.describe(e)\npattern matching switch
+
+RS -> PR : getTotalRevenue()
+PR --> RS : double
+
+RS -> NIO : Files.writeString(path, content,\n  UTF_8, CREATE, TRUNCATE_EXISTING)
+activate NIO
+NIO -> FS : write file
+FS --> NIO : ok
+NIO --> RS : ok
+deactivate NIO
+
+RS --> M : void — prints path
+deactivate RS
+
+M -> RS : listReports()
+activate RS
+RS -> NIO : Files.walk(REPORTS_DIR, depth=1)
+NIO --> RS : Stream<Path>
+loop for each .txt
+  RS -> NIO : Files.readAttributes(p, BasicFileAttributes)
+  NIO --> RS : size, creationTime
+  RS -> RS : printf filename / size / created
+end
+RS --> M : void
+deactivate RS
+
+M --> Operator : Report generated successfully!
+deactivate M
+@enduml

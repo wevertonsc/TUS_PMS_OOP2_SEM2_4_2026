@@ -1,0 +1,37 @@
+=== PARKING MANAGEMENT SYSTEM REPORT ===
+Generated : 19/04/2026 21:24:47
+Locale    : en_IE
+
+--- ACTIVE TICKETS ---
+  dacad0e2 | ABC-1234     | spot 1   | entry: 19/04/2026 21:23:40
+  b503e1d2 | XYZ-5678     | spot 2   | entry: 19/04/2026 21:23:40
+  82bf60e0 | MNO-2222     | spot 3   | entry: 19/04/2026 21:23:40
+
+--- VEHICLES ---
+  Car        [ABC-1234] Toyota Corolla | rate: $1.50/hr
+  Car        [GHI-3456] Honda Civic | rate: $1.50/hr
+  Motorcycle [RJS1919293] Honda | rate: $0.50/hr
+  Motorcycle [JKL-7890] Yamaha MT-07 | rate: $0.50/hr
+  Heavy Truck [DEF-9012] Volvo FH16 | cargo: 18.5t (+surcharge)
+  Truck      [PQR-3333] MAN TGX | cargo: 10.0t
+  Car        [MNO-2222] Hyundai Tucson SUV | rate: $1.50/hr
+  Motorcycle [XYZ-5678] Honda CB500 | rate: $0.50/hr
+
+--- SPOTS ---
+  Free: 47  |  Occupied: 3
+
+--- EVENT LOG ---
+  [REGISTER] ABC-1234 (Car) at 2026-04-19T21:23:40.090320800
+  [REGISTER] XYZ-5678 (Motorcycle) at 2026-04-19T21:23:40.093355200
+  [REGISTER] DEF-9012 (Truck) at 2026-04-19T21:23:40.093355200
+  [REGISTER] GHI-3456 (Car) at 2026-04-19T21:23:40.093355200
+  [REGISTER] JKL-7890 (Motorcycle) at 2026-04-19T21:23:40.093355200
+  [REGISTER] MNO-2222 (Car) at 2026-04-19T21:23:40.093355200
+  [REGISTER] PQR-3333 (Truck) at 2026-04-19T21:23:40.093355200
+  [PARK    ] ABC-1234 → spot 1 ticket:dacad0e2 at 2026-04-19T21:23:40.134484800
+  [PARK    ] XYZ-5678 → spot 2 ticket:b503e1d2 at 2026-04-19T21:23:40.134484800
+  [PARK    ] MNO-2222 → spot 3 ticket:82bf60e0 at 2026-04-19T21:23:40.135490700
+  [REGISTER] RJS1919293 (Motorcycle) at 2026-04-19T21:23:59.230103800
+
+--- REVENUE ---
+  Total: $0.00

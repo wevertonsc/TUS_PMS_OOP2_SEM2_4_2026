@@ -1,0 +1,183 @@
+@startuml PMS_02_ClassDiagram
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam classBorderColor #2E75B6
+skinparam classBackgroundColor #EEF5FF
+skinparam classHeaderBackgroundColor #2E75B6
+skinparam classFontColor #1F1F1F
+skinparam arrowColor #2E75B6
+
+title PMS — UML Class Diagram
+
+abstract class Vehicle <<sealed abstract>> {
+  - plate : String
+  - model : String
+  - entryTime : LocalDateTime
+  - currentTicketId : String
+  + getPlate() : String
+  + getModel() : String
+  + isParked() : boolean
+  + {abstract} getType() : String
+  + {abstract} calculateFee(hours : long) : double
+  + {static} describeVehicle(v : Vehicle) : String
+  + dailyRateLabel() : String
+}
+
+class Car <<final>> {
+  - category : String
+  + getCategory() : String
+  + getType() : String
+  + calculateFee(hours : long) : double
+}
+
+class Motorcycle <<final>> {
+  + getType() : String
+  + calculateFee(hours : long) : double
+}
+
+class Truck <<final>> {
+  - cargoCapacity : double
+  - hazardLevel : String
+  + getCargoCapacity() : double
+  + getHazardLevel() : String
+  + getType() : String
+  + calculateFee(hours : long) : double
+}
+
+Vehicle <|-- Car
+Vehicle <|-- Motorcycle
+Vehicle <|-- Truck
+
+class ParkingTicket <<record>> {
+  + ticketId : String
+  + vehiclePlate : String
+  + entryTime : LocalDateTime
+  + spotNumber : int
+  + ParkingTicket(vehiclePlate, spotNumber)
+  + getParkingDurationHours() : long
+}
+
+class ParkingSpot {
+  - number : int
+  - occupied : boolean
+  - currentTicketId : String
+  + isOccupied() : boolean
+  + occupy(ticketId : String) : void
+  + vacate() : void
+}
+
+interface VehicleEvent <<sealed interface>> {
+  + occurredAt() : LocalDateTime
+  + {static} describe(event) : String
+}
+
+class VehicleRegistered <<record>> {
+  + plate : String
+  + vehicleType : String
+  + occurredAt : LocalDateTime
+}
+class VehicleParked <<record>> {
+  + plate : String
+  + ticketId : String
+  + spotNumber : int
+  + occurredAt : LocalDateTime
+}
+class VehicleDeparted <<record>> {
+  + plate : String
+  + ticketId : String
+  + fee : double
+  + occurredAt : LocalDateTime
+}
+
+VehicleEvent <|.. VehicleRegistered
+VehicleEvent <|.. VehicleParked
+VehicleEvent <|.. VehicleDeparted
+
+class ParkingRepository {
+  - vehicles : ConcurrentHashMap<String,Vehicle>
+  - activeTickets : ConcurrentHashMap<String,ParkingTicket>
+  - spots : ConcurrentHashMap<Integer,ParkingSpot>
+  - eventLog : CopyOnWriteArrayList<VehicleEvent>
+  + findVehicleByPlate(plate) : Optional<Vehicle>
+  + saveVehicle(vehicle) : void
+  + findActiveTicket(ticketId) : Optional<ParkingTicket>
+  + saveActiveTicket(ticket) : void
+  + moveTicketToHistory(ticket) : void
+  + findAvailableSpot() : Optional<ParkingSpot>
+  + addEvent(event) : void
+  + getEventLog() : List<VehicleEvent>
+  + getTotalRevenue() : double
+}
+
+ParkingRepository "1" *-- "0..*" Vehicle
+ParkingRepository "1" *-- "0..50" ParkingSpot
+ParkingRepository "1" *-- "0..*" ParkingTicket
+ParkingRepository "1" *-- "0..*" VehicleEvent
+
+class ParkingService {
+  - repository : ParkingRepository
+  + vehicleSummary : Function<Vehicle,String>
+  + printVehicle : Consumer<Vehicle>
+  + registerVehicle(vehicle) : boolean
+  + parkVehicle(plate) : ParkingTicket
+  + removeVehicle(ticketId) : Double
+  + filterVehicles(predicate) : List<Vehicle>
+  + getSortedVehicles(comparator) : List<Vehicle>
+  + getDistinctModels(limit) : List<String>
+  + countParked() : long
+  + findFirstParked() : Optional<Vehicle>
+  + allVehiclesRegistered() : boolean
+  + anyVehicleParked() : boolean
+  + noneParkedTooLong(maxHours) : boolean
+  + groupVehiclesByType() : Map<String,List<Vehicle>>
+  + partitionVehiclesByParkingStatus() : Map<Boolean,List<Vehicle>>
+  + getVehicleMap() : Map<String,Vehicle>
+  + getStatistics() : Map<String,Object>
+}
+ParkingService --> ParkingRepository : uses
+
+class ReportService {
+  - repository : ParkingRepository
+  - REPORTS_DIR : Path
+  + generateFullReport() : void
+  + listReports() : void
+  + printLastReport() : void
+  + printEventBatches(batchSize) : void
+  + {static} windowFixed(size) : Collector
+}
+ReportService --> ParkingRepository : reads
+
+class ParkingProcessor {
+  - service : ParkingService
+  - executor : ExecutorService
+  + processParkingRequests(plates) : void
+  + processBatchRemoval(ticketIds) : Map<String,Double>
+  + shutdown() : void
+}
+ParkingProcessor --> ParkingService : delegates
+
+class DateUtil <<utility>> {
+  + {static} formatDateTime(dt) : String
+  + {static} formatLocalized(dt, locale) : String
+  + {static} getHoursBetween(start, end) : long
+  + {static} humanDuration(start, end) : String
+}
+
+ParkingService ..> DateUtil : uses
+ReportService  ..> DateUtil : uses
+
+class Main {
+  - {static} CURRENT_OPERATOR : ScopedValue<String>
+  + {static} main(args) : void
+  - {static} runMenu(...) : void
+  - {static} registerVehicle(...) : void
+  - {static} parkVehicle(...) : void
+  - {static} removeVehicle(...) : void
+  - {static} showScopedValueDemo() : void
+}
+
+Main --> ParkingService
+Main --> ReportService
+Main --> ParkingProcessor
+@enduml

@@ -1,0 +1,79 @@
+@startuml PMS_09_ComponentDiagram
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam componentBorderColor #2E75B6
+skinparam componentBackgroundColor #EEF5FF
+skinparam packageBorderColor #1F5C99
+skinparam packageBackgroundColor #F5F9FF
+skinparam arrowColor #2E75B6
+
+title PMS — Component & Package Dependencies
+
+package "tus.oop2.parking" {
+  [Main] as MAIN
+}
+
+package "tus.oop2.parking.concurrency" {
+  [ParkingProcessor] as PROC
+}
+
+package "tus.oop2.parking.service" {
+  [ParkingService] as PSVC
+  [ReportService]  as RSVC
+}
+
+package "tus.oop2.parking.repository" {
+  [ParkingRepository] as REPO
+}
+
+package "tus.oop2.parking.domain" {
+  [Vehicle (sealed)]              as VEH
+  [Car / Motorcycle / Truck]      as SUB
+  [ParkingTicket (record)]        as TKT
+  [ParkingSpot]                   as SPOT
+  [VehicleEvent (sealed interface)] as EVT
+}
+
+package "tus.oop2.parking.util" {
+  [DateUtil] as DU
+}
+
+package "Java Standard Library" {
+  [java.util.stream — Stream API] as STREAM
+  [java.util.concurrent\nExecutorService] as CONC
+  [java.nio.file — NIO2] as NIO
+  [java.util.ResourceBundle] as RESB
+  [java.time — Date/Time API] as TIME
+  [java.util.function] as FUNC
+  [java.util.ScopedValue (Java 25)] as SCOPED
+}
+
+MAIN    --> PSVC   : uses
+MAIN    --> RSVC   : uses
+MAIN    --> PROC   : delegates
+MAIN    ..> RESB   : loads bundle
+MAIN    ..> SCOPED : ScopedValue.where().run()
+
+PROC    --> PSVC   : Callable invokes
+PROC    ..> CONC   : ExecutorService / Future
+
+PSVC    --> REPO   : CRUD
+PSVC    ..> STREAM : filter map sorted\ngroupingBy partitioningBy
+PSVC    ..> FUNC   : Consumer Predicate\nSupplier Function
+PSVC    ..> TIME   : Duration LocalDateTime
+PSVC    --> DU     : formatDateTime
+
+RSVC    --> REPO   : read events / tickets
+RSVC    ..> NIO    : Files.writeString\nFiles.walk BasicFileAttributes
+RSVC    ..> STREAM : collect(Collector)
+RSVC    --> DU     : formatDateTime
+
+REPO    --> VEH    : stores
+REPO    --> TKT    : stores tickets
+REPO    --> SPOT   : manages spots
+REPO    --> EVT    : appends events
+
+VEH     --> SUB    : extends
+DU      ..> TIME   : DateTimeFormatter\nChronoUnit
+@enduml

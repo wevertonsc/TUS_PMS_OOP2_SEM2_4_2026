@@ -1,0 +1,88 @@
+@startuml PMS_04_SequencePark
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam participantBorderColor #2E75B6
+skinparam participantBackgroundColor #EEF5FF
+skinparam sequenceArrowColor #2E75B6
+skinparam sequenceArrowThickness 2
+skinparam sequenceLifeLineBorderColor #2E75B6
+skinparam sequenceGroupBackgroundColor #EEF5FF
+skinparam actorBorderColor #B8860B
+skinparam actorBackgroundColor #FFF8E6
+
+title PMS — Sequence: Park Vehicle Flow
+
+actor Operator
+participant Main as M
+participant ParkingService as PS
+participant ParkingRepository as PR
+participant ParkingSpot as SPOT
+participant "ParkingTicket\n(record)" as TKT
+participant "VehicleEvent\n(record)" as EVT
+
+Operator -> M : option 2 — enter plate
+activate M
+
+M -> PS : parkVehicle(plate)
+activate PS
+
+PS -> PR : findVehicleByPlate(plate)
+activate PR
+PR --> PS : Optional<Vehicle>
+deactivate PR
+
+alt Vehicle not found
+  PS --> M : return null
+  M --> Operator : error.notFound
+else Vehicle found
+  PS -> PR : findAvailableSpot()
+  activate PR
+  PR --> PS : Optional<ParkingSpot>
+  deactivate PR
+
+  alt No spot available
+    PS --> M : return null
+    M --> Operator : No spots available
+  else Spot available
+    PS -> TKT : new ParkingTicket(plate, spotNumber)
+    activate TKT
+    note right of TKT
+      Compact constructor validates
+      spotNumber 1–50.
+      UUID generated as ticketId.
+      LocalDateTime.now() as entryTime.
+    end note
+    TKT --> PS : ParkingTicket (record)
+    deactivate TKT
+
+    PS -> PS : vehicle.setEntryTime(entry)
+    PS -> PS : vehicle.setCurrentTicketId(id)
+
+    PS -> SPOT : occupy(ticket.ticketId())
+    activate SPOT
+    SPOT -> SPOT : occupied = true
+    deactivate SPOT
+
+    PS -> PR : saveActiveTicket(ticket)
+    activate PR
+    PR --> PS : ok
+    deactivate PR
+
+    PS -> EVT : new VehicleParked(plate, ticketId, spot, now)
+    activate EVT
+    EVT --> PS : VehicleParked record
+    deactivate EVT
+
+    PS -> PR : addEvent(vehicleParked)
+    PR --> PS : ok
+
+    PS --> M : ParkingTicket
+    deactivate PS
+
+    M --> Operator : success.park\nticketId + spotNumber + entryTime
+  end
+end
+
+deactivate M
+@enduml

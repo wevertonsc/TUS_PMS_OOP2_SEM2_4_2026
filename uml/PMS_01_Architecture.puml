@@ -1,0 +1,97 @@
+@startuml PMS_01_Architecture
+skinparam backgroundColor #F8FBFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam rectangleBorderColor #2E75B6
+skinparam rectangleBackgroundColor #DDEEFF
+skinparam rectangleBorderThickness 2
+skinparam packageBorderColor #1F5C99
+skinparam packageBackgroundColor #EEF5FF
+skinparam packageFontStyle bold
+skinparam packageFontColor #1F3864
+skinparam arrowColor #2E75B6
+skinparam arrowThickness 2
+skinparam noteBorderColor #B8860B
+skinparam noteBackgroundColor #FFFAE6
+
+title Parking Management System (PMS) — System Architecture
+
+package "Entry Point" {
+  rectangle "Main.java\n─────────────────────\nrunMenu() loop\nSwitch expression dispatch\nScopedValue<String> binding\nResourceBundle loading\nDemo data init" as MAIN
+}
+
+package "Localisation" {
+  rectangle "messages.properties\n(English / EN)" as MSG_EN
+  rectangle "messages_pt_BR.properties\n(Portuguese / PT_BR)" as MSG_PT
+}
+
+package "concurrency" {
+  rectangle "ParkingProcessor\n─────────────────────\nExecutorService (5 threads)\nCallable<String> tasks\ninvokeAll() + Future.get()\nprocessBatchRemoval()\nGraceful shutdown" as PROC
+}
+
+package "service" {
+  rectangle "ParkingService\n─────────────────────\nregisterVehicle()\nparkVehicle()\nremoveVehicle()\nStream: filter map distinct\nlimit sorted\ngroupingBy partitioningBy toMap\nConsumer Predicate Supplier Function" as PSVC
+
+  rectangle "ReportService\n─────────────────────\ngenerateFullReport()\nlistReports() — NIO2 walk\nprintLastReport() — NIO2 readString\nprintEventBatches() — Gatherer\nwindowFixed() Collector" as RSVC
+}
+
+package "repository" {
+  rectangle "ParkingRepository\n─────────────────────\nConcurrentHashMap<plate, Vehicle>\nConcurrentHashMap<id, Ticket>\nConcurrentHashMap<n, Spot>\nCopyOnWriteArrayList<VehicleEvent>\ngetTotalRevenue()" as PRREPO
+}
+
+package "domain" {
+  rectangle "Vehicle (sealed abstract)\n─────────────────────\nCar  |  Motorcycle  |  Truck\ndescribeVehicle() switch + PM\ndailyRateLabel() switch\ncalculateFee(hours)" as VEH
+
+  rectangle "VehicleEvent (sealed interface)\n─────────────────────\nVehicleRegistered — record\nVehicleParked     — record\nVehicleDeparted   — record\ndescribe() switch + PM" as EVT
+
+  rectangle "ParkingTicket (record)\n─────────────────────\nticketId  vehiclePlate\nentryTime  spotNumber\nCompact constructor validation\ngetParkingDurationHours()" as TKT
+
+  rectangle "ParkingSpot\n─────────────────────\nnumber  occupied\noccupy()  vacate()" as SPOT
+}
+
+package "util" {
+  rectangle "DateUtil\n─────────────────────\nformatDateTime()\nformatLocalized() — Locale\ngetHoursBetween()\nhumanDuration()\nisWeekend()" as DU
+}
+
+package "File System — NIO2" {
+  rectangle "reports/*.txt\n(generated at runtime)" as RPT
+}
+
+MAIN     --> PSVC    : uses
+MAIN     --> RSVC    : uses
+MAIN     --> PROC    : delegates concurrent ops
+MAIN     ..> MSG_EN  : ResourceBundle.getBundle()
+MAIN     ..> MSG_PT  : ResourceBundle.getBundle()
+
+PROC     --> PSVC    : Callable invokes
+
+PSVC     --> PRREPO  : CRUD
+RSVC     --> PRREPO  : read events & tickets
+
+PRREPO   --> VEH     : stores
+PRREPO   --> TKT     : stores tickets
+PRREPO   --> SPOT    : manages spots
+PRREPO   --> EVT     : appends events
+
+PSVC     ..> EVT     : emits domain events
+PSVC     ..> TKT     : creates ParkingTicket
+PSVC     --> DU      : time calculations
+
+RSVC     --> RPT     : Files.writeString\nFiles.readString\nFiles.walk
+
+note bottom of PROC
+  Java Advanced
+  ExecutorService Callable Future
+end note
+
+note bottom of RPT
+  Java Advanced — NIO2
+  Files Path BasicFileAttributes
+end note
+
+note right of EVT
+  Java 25 extras
+  ScopedValue in Main
+  Gatherer in ReportService
+end note
+@enduml
